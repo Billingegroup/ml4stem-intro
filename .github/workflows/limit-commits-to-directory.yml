@@ -1,0 +1,26 @@
+name: limit-commits-to-directory
+
+on:
+  pull_request:
+
+jobs:
+  limit-commits-to-directory:
+    name: Checking only assignments directory has changes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          git fetch origin main:main
+          allowed_directory="submissions"
+          base=$(git merge-base main HEAD)
+          branch=$(git rev-parse --abbrev-ref HEAD)
+          mapfile -t files < <(git diff --name-only ${base}...${branch})
+          for file in "${files[@]}"; do
+                  if [[ "$file" != "${allowed_directory}/"* ]]; then
+                          echo "The file ${file} is outside of the ${allowed_directory} directory."
+                          echo "You may only commit changes within the ${allowed_directory} directory."
+                          exit 1
+                  fi
+          done
